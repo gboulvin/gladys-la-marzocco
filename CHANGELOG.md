@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
 ### Added
 
 - La Marzocco cloud connection (account e-mail and password) with a "Test the connection" button.
@@ -23,4 +25,5 @@ the notes of the version's GitHub Release.
 - The SDK stays at `@gladysassistant/integration-sdk` 0.16.1, the latest release at the time of writing.
 - The template's demo devices, weather provider, local transport and `GLADYS_PREFER_LOCAL` handling are removed: the integration is cloud only.
 
-[Unreleased]: https://github.com/gboulvin/gladys-la-marzocco/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-la-marzocco/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-la-marzocco/releases/tag/v1.1.0
