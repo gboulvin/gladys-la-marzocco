@@ -12,6 +12,15 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the La Marzocco integration, created from the Gladys JavaScript template.
+- La Marzocco cloud connection (account e-mail and password) with a "Test the connection" button.
+- One device per machine: power switch (on / standby), coffee and steam boiler target temperatures, and a "ready in" timer in minutes.
+- Scene triggers "Machine turned on or in standby" and "Machine ready", scene actions "Turn a machine on or to standby" and "Set a boiler temperature".
+- "Coffee machine" dashboard widget with live temperatures, state and a power button.
+- English, French, German and Spanish texts in the manifest and the documentation, and a cover image.
+
+### Changed
+
+- The SDK stays at `@gladysassistant/integration-sdk` 0.16.1, the latest release at the time of writing.
+- The template's demo devices, weather provider, local transport and `GLADYS_PREFER_LOCAL` handling are removed: the integration is cloud only.
 
 [Unreleased]: https://github.com/gboulvin/gladys-la-marzocco/commits/main
