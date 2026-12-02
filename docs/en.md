@@ -1,6 +1,6 @@
 # La Marzocco
 
-La Marzocco coffee machines: turn on, standby, boiler temperature, timer
+Control your La Marzocco coffee machines from Gladys: turn on, standby, boiler temperature and ready timer. The machines are reached through the La Marzocco cloud (the one of the La Marzocco Home app), so they must be online.
 
 ## Installation
 
@@ -10,11 +10,21 @@ La Marzocco coffee machines: turn on, standby, boiler temperature, timer
 
 ## Configuration
 
-Open the **Configuration** tab of the integration and fill in the requested fields. Each field is explained on the screen. Save: the integration connects and shows its status.
+Open the **Configuration** tab and enter the e-mail and password of your La Marzocco Home account. The password is only sent to the La Marzocco cloud and is never written to the logs. Use **Test the connection** to check the account. The refresh interval (one minute minimum) sets how often the machines are read.
 
 ## Usage
 
-The devices found by the integration show up in Gladys. You can add them to your dashboards and use them in your scenes.
+Each machine of the account appears in the Gladys discovery tab. Add it to get:
+
+- **Power**: on / standby switch;
+- **Coffee boiler target** (and **Steam boiler target** on machines that allow it): target temperature in °C, within the range the machine accepts;
+- **Ready in**: minutes before the coffee boiler is ready (the timer).
+
+### Scenes and dashboards
+
+- Triggers: **Machine turned on or in standby** and **Machine ready** (the coffee boiler reached its temperature).
+- Actions: **Turn a machine on or to standby** and **Set a boiler temperature**.
+- Widget **Coffee machine**: state, boiler temperatures, ready timer and an on/standby button.
 
 ## Help
 

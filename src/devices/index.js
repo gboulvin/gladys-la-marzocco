@@ -1,153 +1,252 @@
 // -----------------------------------------------------------------------------
-// Device registry.
-//
-// Add or remove device types here. Each device lives in its own file and
-// exposes the same shape:
-//   - key                        : short identifier (used in logs)
-//   - deviceExternalId(gladys)   : the device external_id (for dispatch)
-//   - buildDevice(gladys, config): the discovery payload sent to Gladys. Every
-//     feature carries `name`, `min`, `max`, `read_only` and `has_feedback`,
-//     even a text or image one (min: 0, max: 0): see switchDevice.js
-//   - onPoll(gladys, config)      (optional): periodic read, for a device
-//     published with a `poll_frequency` (see createPoller below)
-//   - onSetValue(gladys, {...})   (optional): run a user command
-//   - onGetImage(gladys, {...})   (optional): fresh camera capture, resolved
-//     as an `image/jpg;base64,...` string (cameras only)
-//   - startPush(gladys, config)   (optional): subscribe to a real-time stream
-//   - transport(gladys, config)   (optional): effective transport of the
-//     device, shown as a badge in Gladys. Either a plain string ('local' |
-//     'cloud' | 'unreachable') or an object `{ transport, degraded, message }`
-//     to also flag the "works, but not nominal" state (orange dot + tooltip)
-//   - identify(gladys, {...})     (optional): make the physical device signal
-//     itself (blink...), used by the `identify` manifest action
-//   - actions                     (optional): manifest action handlers, keyed
-//     by the action `key` declared in gladys-assistant-integration.json
-//   - sceneTriggers               (optional): keys of the manifest
-//     `scene_triggers` the device fires with `gladys.publishSceneEvent`
+// The machine service: the one place that talks to the La Marzocco cloud on
+// behalf of the devices, the scene actions and the widgets. It keeps the last
+// snapshot of every machine (what the widget shows, what the scene triggers
+// compare against) and publishes the states to Gladys.
 // -----------------------------------------------------------------------------
 
-import { DEVICE_POLL_FREQUENCIES } from '@gladysassistant/integration-sdk';
-import { weatherStation } from './weatherStation.js';
-import { switchDevice } from './switchDevice.js';
-import { light } from './light.js';
-import { plug } from './plug.js';
-import { motionSensor } from './motionSensor.js';
-import { camera } from './camera.js';
+import { DEVICE_POLL_FREQUENCIES, createLogger } from '@gladysassistant/integration-sdk';
+import { hasCredentials } from '../config.js';
+import {
+  LaMarzoccoClient,
+  MACHINE_MODES,
+  minutesUntilReady,
+  parseDashboard,
+} from '../lamarzocco.js';
+import { loadInstallation } from '../installation.js';
+import {
+  FEATURE,
+  MACHINE_READY_TRIGGER,
+  POWER_CHANGED_TRIGGER,
+  buildDevice,
+  deviceExternalId,
+  featureExternalId,
+} from './machine.js';
 
-export const DEVICE_BLUEPRINTS = [weatherStation, switchDevice, light, plug, motionSensor, camera];
-
-// Every scene trigger key the devices fire: each one must be declared in the
-// manifest `scene_triggers` field, or the core answers 404 (see the tests).
-export const SCENE_TRIGGER_KEYS = DEVICE_BLUEPRINTS.flatMap((bp) => bp.sceneTriggers ?? []);
-
-/**
- * Build the discovery payload for Gladys (all devices).
- */
-export function buildDiscoveredDevices(gladys, config) {
-  return DEVICE_BLUEPRINTS.map((bp) => bp.buildDevice(gladys, config));
-}
-
-/**
- * Find the blueprint that owns a given device, from its external_id
- * (used to route onPoll / onSetValue / onGetImage to the right device).
- */
-export function findBlueprintByDevice(gladys, device) {
-  return DEVICE_BLUEPRINTS.find((bp) => bp.deviceExternalId(gladys) === device.external_id);
-}
+const logger = createLogger({ name: 'machines' });
 
 // Gladys' poll ticks drift by a few milliseconds: a read due within the next
 // half-minute runs now, so a 300 s interval does not slip to 360 s.
 const POLL_TOLERANCE_MS = DEVICE_POLL_FREQUENCIES.EVERY_MINUTES / 2;
 
-/**
- * Create the `onPoll` dispatcher: route the poll to the owner blueprint, at
- * the refresh interval the user chose (`poll_frequency` config, in seconds).
- *
- * Gladys polls a device at a fixed pace, read once when the device is
- * created and at most once a minute (DEVICE_POLL_FREQUENCIES). The polled
- * devices declare that minute, and the slower interval of the config is
- * applied here by skipping the polls in between: the user can change it at
- * any time, without re-creating the devices.
- *
- * Resolves `true` when the device was read, `false` when the poll was
- * skipped. A read that throws is retried at the next poll.
- */
-export function createPoller() {
-  const lastReads = new Map();
-  return async function pollDevice(gladys, device, config) {
-    const blueprint = findBlueprintByDevice(gladys, device);
-    if (!blueprint || typeof blueprint.onPoll !== 'function') {
+const BOILERS = { coffee: FEATURE.COFFEE_TARGET, steam: FEATURE.STEAM_TARGET };
+
+export class MachineService {
+  /**
+   * @param {object} gladys the SDK instance
+   * @param {{ createClient?: Function, now?: () => number }} [options]
+   */
+  constructor(gladys, { createClient, now = Date.now } = {}) {
+    this.gladys = gladys;
+    this.now = now;
+    this.createClient =
+      createClient ??
+      (async (credentials) =>
+        new LaMarzoccoClient(credentials, { installation: await loadInstallation() }));
+    this.client = null;
+    this.credentials = null;
+    /** @type {Map<string, {serialNumber: string, name: string, modelName: string, snapshot: object|null}>} */
+    this.machines = new Map();
+    this.lastReads = new Map();
+  }
+
+  /** Apply a (new) configuration; resolves false while credentials are missing. */
+  async configure(config) {
+    if (!hasCredentials(config)) {
+      this.client = null;
+      this.credentials = null;
+      this.machines.clear();
       return false;
     }
-    const now = Date.now();
-    const lastRead = lastReads.get(device.external_id);
+    const credentials = { username: config.username, password: config.password };
+    if (
+      !this.client ||
+      this.credentials.username !== credentials.username ||
+      this.credentials.password !== credentials.password
+    ) {
+      this.client = await this.createClient(credentials);
+      this.credentials = credentials;
+      this.machines.clear();
+    }
+    return true;
+  }
+
+  get configured() {
+    return this.client !== null;
+  }
+
+  #requireClient() {
+    if (!this.client) {
+      throw new Error('Not configured: fill in the La Marzocco account in the configuration');
+    }
+    return this.client;
+  }
+
+  /** Read the machines of the account and their dashboard. */
+  async refreshMachines() {
+    const client = this.#requireClient();
+    const found = await client.listMachines();
+    const known = new Map();
+    for (const machine of found) {
+      const previous = this.machines.get(machine.serialNumber);
+      let snapshot = previous?.snapshot ?? null;
+      try {
+        snapshot = parseDashboard(await client.getDashboard(machine.serialNumber));
+      } catch (err) {
+        logger.warn(`Dashboard of ${machine.serialNumber} unavailable: ${err.message}`);
+      }
+      known.set(machine.serialNumber, { ...machine, snapshot });
+    }
+    this.machines = known;
+    return [...known.values()];
+  }
+
+  /** Discovery payloads of the known machines. */
+  buildDevices() {
+    return [...this.machines.values()].map((machine) => buildDevice(this.gladys, machine));
+  }
+
+  /** Serial of the machine owning a Gladys device external_id (or a user-chosen one). */
+  serialOf(externalId) {
+    return [...this.machines.keys()].find(
+      (serial) => deviceExternalId(this.gladys, serial) === externalId,
+    );
+  }
+
+  machineOf(externalId) {
+    const serial = this.serialOf(externalId);
+    return serial ? this.machines.get(serial) : undefined;
+  }
+
+  /**
+   * Read a machine and publish its states. Fires the scene triggers whose
+   * event happened since the previous read (never on the first one).
+   */
+  async poll(serial) {
+    const machine = this.machines.get(serial);
+    if (!machine) {
+      throw new Error(`Unknown machine ${serial}`);
+    }
+    const snapshot = parseDashboard(await this.#requireClient().getDashboard(serial));
+    const previous = machine.snapshot;
+    machine.snapshot = snapshot;
+    if (!snapshot.connected) {
+      logger.warn(`Machine ${serial} is offline`);
+      return snapshot;
+    }
+    const { gladys } = this;
+    const publish = (feature, value) =>
+      gladys.publishState(featureExternalId(gladys, serial, feature), value);
+    await publish(FEATURE.POWER, snapshot.on ? 1 : 0);
+    if (snapshot.coffee) {
+      await publish(FEATURE.COFFEE_TARGET, snapshot.coffee.target);
+      await publish(FEATURE.READY_IN, minutesUntilReady(snapshot.coffee, this.now()));
+    }
+    if (snapshot.steam) {
+      await publish(FEATURE.STEAM_TARGET, snapshot.steam.target);
+    }
+    await this.#fireEvents(serial, previous, snapshot);
+    return snapshot;
+  }
+
+  async #fireEvents(serial, previous, snapshot) {
+    if (!previous || !previous.connected) {
+      return;
+    }
+    const device = deviceExternalId(this.gladys, serial);
+    if (previous.on !== snapshot.on) {
+      await this.gladys.publishSceneEvent(POWER_CHANGED_TRIGGER, {
+        device,
+        state: snapshot.on ? 'on' : 'standby',
+      });
+    }
+    if (previous.coffee?.status !== 'Ready' && snapshot.coffee?.status === 'Ready') {
+      await this.gladys.publishSceneEvent(MACHINE_READY_TRIGGER, { device });
+    }
+  }
+
+  /**
+   * Poll dispatcher at the refresh interval of the config (`poll_frequency`,
+   * seconds): Gladys polls every minute, slower intervals skip polls.
+   * Resolves true when the machine was read. A failed read is retried next time.
+   */
+  async pollDevice(externalId, config) {
+    const serial = this.serialOf(externalId);
+    if (!serial) {
+      return false;
+    }
+    const lastRead = this.lastReads.get(serial);
+    const now = this.now();
     if (
       lastRead !== undefined &&
       now - lastRead < config.poll_frequency * 1000 - POLL_TOLERANCE_MS
     ) {
       return false;
     }
-    await blueprint.onPoll(gladys, config);
-    lastReads.set(device.external_id, now);
+    await this.poll(serial);
+    this.lastReads.set(serial, now);
     return true;
-  };
-}
-
-/**
- * Build the `publishTransports` payload: one entry per blueprint that reports
- * its effective transport (dual-channel devices). Devices with a single,
- * obvious channel simply do not implement `transport()`.
- *
- * A blueprint returns either a plain transport string, or an object
- * `{ transport, degraded, message }` when it needs to flag a degraded state
- * (SDK v0.7+): "it works, but not in the nominal mode" — e.g. local preferred
- * but refused, falling back to cloud. Entries WITHOUT `degraded` clear a
- * previously published degraded state, so nominal blueprints have nothing
- * special to do.
- */
-export function buildTransportEntries(gladys, config) {
-  return DEVICE_BLUEPRINTS.filter((bp) => typeof bp.transport === 'function').map((bp) => {
-    const reported = bp.transport(gladys, config);
-    const entry = typeof reported === 'string' ? { transport: reported } : reported;
-    return { external_id: bp.deviceExternalId(gladys), ...entry };
-  });
-}
-
-/**
- * Make a device signal itself (blink...) so the user can spot it among
- * identical hardware. Resolves `false` when the device has no way to.
- *
- * Written once, reached from three surfaces: the `identify` manifest action
- * (Configuration screen), the `identify_device` scene action (src/scenes.js)
- * and the button of the `demo_status` dashboard widget (src/widgets.js).
- */
-export async function signalDevice(gladys, externalId, config) {
-  const blueprint = findBlueprintByDevice(gladys, { external_id: externalId });
-  if (!blueprint || typeof blueprint.identify !== 'function') {
-    return false;
   }
-  await blueprint.identify(gladys, { config });
-  return true;
-}
 
-/**
- * Handler of the `identify` manifest action: make the chosen device signal
- * itself, and say so under the button.
- *
- * `externalId` comes from the action's dynamic select (`"source": "devices"`
- * in the manifest): the Configuration screen populates the options with the
- * integration's OWN created devices (label = device name, value =
- * external_id), so the user never copies an identifier by hand.
- */
-export async function identifyDevice(gladys, externalId, config) {
-  if (!(await signalDevice(gladys, externalId, config))) {
-    return {
-      en: 'This device has no way to signal itself.',
-      fr: 'Cet appareil ne peut pas se signaler.',
-    };
+  /** Turn a machine on (BrewingMode) or put it in standby. */
+  async setPower(serial, on) {
+    if (!this.machines.has(serial)) {
+      throw new Error(`Unknown machine ${serial}`);
+    }
+    await this.#requireClient().setMode(serial, on ? MACHINE_MODES.ON : MACHINE_MODES.STANDBY);
+    const machine = this.machines.get(serial);
+    // Remember the state we just asked for: the next poll must not report it
+    // as an event (a scene action never triggers a scene event itself).
+    if (machine.snapshot) {
+      machine.snapshot = { ...machine.snapshot, on };
+    }
+    await this.gladys.publishState(
+      featureExternalId(this.gladys, serial, FEATURE.POWER),
+      on ? 1 : 0,
+    );
+    return on;
   }
-  return {
-    en: 'Look around: the device is signalling itself.',
-    fr: "Regardez autour de vous : l'appareil se signale.",
-  };
+
+  /** Set the target temperature (°C) of the `coffee` or `steam` boiler. */
+  async setTarget(serial, boiler, temperature) {
+    const machine = this.machines.get(serial);
+    if (!machine) {
+      throw new Error(`Unknown machine ${serial}`);
+    }
+    const feature = BOILERS[boiler];
+    const state = machine.snapshot?.[boiler];
+    if (!feature || (boiler === 'steam' && !state)) {
+      throw new Error(`This machine has no settable ${boiler} boiler temperature`);
+    }
+    const value = Number(temperature);
+    if (!Number.isFinite(value)) {
+      throw new Error('The temperature must be a number');
+    }
+    if ((state?.min != null && value < state.min) || (state?.max != null && value > state.max)) {
+      throw new Error(`The ${boiler} boiler accepts ${state.min} to ${state.max} °C`);
+    }
+    await this.#requireClient().setBoilerTemperature(serial, boiler, value);
+    if (state) {
+      state.target = value;
+    }
+    await this.gladys.publishState(featureExternalId(this.gladys, serial, feature), value);
+    return value;
+  }
+
+  /** Handler of `onSetValue`: route a Gladys command to the machine. */
+  async setValue(device, feature, value) {
+    const serial = this.serialOf(device.external_id);
+    if (!serial) {
+      throw new Error(`No machine for ${device.external_id}`);
+    }
+    if (feature.external_id === featureExternalId(this.gladys, serial, FEATURE.POWER)) {
+      return this.setPower(serial, value === 1);
+    }
+    for (const [boiler, key] of Object.entries(BOILERS)) {
+      if (feature.external_id === featureExternalId(this.gladys, serial, key)) {
+        return this.setTarget(serial, boiler, value);
+      }
+    }
+    throw new Error(`No command for ${feature.external_id}`);
+  }
 }

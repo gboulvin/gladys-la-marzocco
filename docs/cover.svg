@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1b1d"/>
+      <stop offset="1" stop-color="#3a1f1a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <rect x="0" y="470" width="800" height="64" fill="#c8102e"/>
+  <!-- machine body -->
+  <rect x="190" y="110" width="420" height="300" rx="22" fill="#d9dadc"/>
+  <rect x="190" y="110" width="420" height="52" rx="22" fill="#f1f1f2"/>
+  <rect x="190" y="140" width="420" height="22" fill="#f1f1f2"/>
+  <circle cx="250" cy="215" r="26" fill="#1b1b1d"/>
+  <circle cx="250" cy="215" r="14" fill="#c8102e"/>
+  <circle cx="550" cy="215" r="26" fill="#1b1b1d"/>
+  <circle cx="550" cy="215" r="14" fill="#c8102e"/>
+  <!-- group head and portafilter -->
+  <rect x="345" y="235" width="110" height="34" rx="8" fill="#8d8f93"/>
+  <rect x="365" y="269" width="70" height="22" rx="6" fill="#1b1b1d"/>
+  <rect x="435" y="274" width="90" height="12" rx="6" fill="#1b1b1d"/>
+  <!-- cup and steam -->
+  <path d="M355 330 h90 v18 a40 40 0 0 1 -40 40 h-10 a40 40 0 0 1 -40 -40 z" fill="#f6efe6" transform="translate(0 -10)"/>
+  <rect x="340" y="395" width="120" height="10" rx="5" fill="#8d8f93"/>
+  <path d="M385 300 q-14 -22 0 -40 M415 300 q14 -22 0 -40" stroke="#f6efe6" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6" transform="translate(0 70)"/>
+  <!-- title -->
+  <text x="400" y="445" font-family="DejaVu Sans, Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="3">LA MARZOCCO</text>
+  <text x="400" y="510" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="#ffffff" text-anchor="middle">Gladys Assistant</text>
+</svg>
