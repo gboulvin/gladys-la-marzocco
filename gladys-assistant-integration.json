@@ -4,176 +4,402 @@
   "name": "La Marzocco",
   "description": {
     "en": "La Marzocco coffee machines: turn on, standby, boiler temperature, timer",
-    "fr": "Intégration La Marzocco pour Gladys Assistant.",
-    "de": "La Marzocco-Integration für Gladys Assistant.",
-    "es": "Integración de La Marzocco para Gladys Assistant."
+    "fr": "Machines à café La Marzocco : marche, veille, température des chaudières, minuteur",
+    "de": "La-Marzocco-Kaffeemaschinen: Ein, Standby, Boilertemperatur und Timer steuern",
+    "es": "Cafeteras La Marzocco: encendido, espera, temperatura de caldera y temporizador"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-la-marzocco:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-la-marzocco/main/cover.png",
   "categories": ["appliances"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
       },
-      "links": [
-        {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
-        }
-      ]
+      "description": {
+        "en": "Sign in with the account you use in the La Marzocco Home app. The machines are reached through the La Marzocco cloud, so they must be online.",
+        "fr": "Connectez-vous avec le compte de l'application La Marzocco Home. Les machines sont jointes via le cloud La Marzocco : elles doivent être en ligne.",
+        "de": "Melden Sie sich mit dem Konto der La-Marzocco-Home-App an. Die Maschinen werden über die La-Marzocco-Cloud erreicht und müssen online sein.",
+        "es": "Inicie sesión con la cuenta de la app La Marzocco Home. Las máquinas se alcanzan a través de la nube de La Marzocco: deben estar en línea."
+      }
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "key": "username",
+      "type": "string",
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "E-mail address of your La Marzocco account.",
+        "fr": "Adresse e-mail de votre compte La Marzocco.",
+        "de": "E-Mail-Adresse Ihres La-Marzocco-Kontos.",
+        "es": "Correo electrónico de su cuenta de La Marzocco."
+      },
+      "placeholder": {
+        "en": "e.g. me@example.com",
+        "fr": "ex. moi@exemple.fr",
+        "de": "z. B. ich@beispiel.de",
+        "es": "p. ej. yo@ejemplo.es"
+      }
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "password",
+      "type": "secret",
+      "required": true,
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "description": {
+        "en": "Password of your La Marzocco account.",
+        "fr": "Mot de passe de votre compte La Marzocco.",
+        "de": "Passwort Ihres La-Marzocco-Kontos.",
+        "es": "Contraseña de su cuenta de La Marzocco."
+      }
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
-      },
       "required": false,
-      "default": 300,
+      "default": 60,
       "min": 60,
-      "max": 3600
+      "max": 3600,
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
+      "description": {
+        "en": "How often the machines are read, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture des machines, en secondes (une minute minimum).",
+        "de": "Wie oft die Maschinen gelesen werden, in Sekunden (mindestens eine Minute).",
+        "es": "Con qué frecuencia se leen las máquinas, en segundos (mínimo un minuto)."
+      }
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "machine_power_changed",
+      "label": {
+        "en": "Machine turned on or in standby",
+        "fr": "Machine allumée ou en veille",
+        "de": "Maschine ein oder im Standby",
+        "es": "Máquina encendida o en espera"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A machine switched between on and standby (app, button or schedule).",
+        "fr": "Une machine est passée de l'état allumé à la veille, ou l'inverse.",
+        "de": "Eine Maschine wechselte zwischen Ein und Standby.",
+        "es": "Una máquina cambió entre encendida y en espera."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Machine",
+            "fr": "Machine",
+            "de": "Maschine",
+            "es": "Máquina"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "state",
+          "type": "select",
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "on",
+              "label": {
+                "en": "On",
+                "fr": "Allumée",
+                "de": "Ein",
+                "es": "Encendida"
+              }
+            },
+            {
+              "value": "standby",
+              "label": {
+                "en": "Standby",
+                "fr": "En veille",
+                "de": "Standby",
+                "es": "En espera"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "state",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New state (on or standby)",
+            "fr": "Nouvel état (on ou standby)",
+            "de": "Neuer Zustand (on oder standby)",
+            "es": "Nuevo estado (on o standby)"
+          }
         }
       ]
-    }
-  ],
-  "scene_actions": [
+    },
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "machine_ready",
+      "label": {
+        "en": "Machine ready",
+        "fr": "Machine prête",
+        "de": "Maschine bereit",
+        "es": "Máquina lista"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "The coffee boiler reached its temperature: time for a coffee.",
+        "fr": "La chaudière café a atteint sa température : c'est l'heure du café.",
+        "de": "Der Kaffeeboiler hat seine Temperatur erreicht: Zeit für einen Kaffee.",
+        "es": "La caldera de café alcanzó su temperatura: hora del café."
+      },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Machine",
+            "fr": "Machine",
+            "de": "Maschine",
+            "es": "Máquina"
+          }
+        }
+      ],
+      "variables": []
+    }
+  ],
+  "scene_actions": [
+    {
+      "key": "set_power",
+      "label": {
+        "en": "Turn a machine on or to standby",
+        "fr": "Allumer une machine ou la mettre en veille",
+        "de": "Maschine ein- oder ausschalten",
+        "es": "Encender una máquina o ponerla en espera"
+      },
+      "description": {
+        "en": "Turn the coffee machine on, or put it in standby.",
+        "fr": "Allume la machine à café, ou la met en veille.",
+        "de": "Schaltet die Kaffeemaschine ein oder in den Standby.",
+        "es": "Enciende la cafetera o la pone en espera."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Machine",
+            "fr": "Machine",
+            "de": "Maschine",
+            "es": "Máquina"
+          },
           "required": true
+        },
+        {
+          "key": "state",
+          "type": "select",
+          "required": true,
+          "default": "on",
+          "label": {
+            "en": "State",
+            "fr": "État",
+            "de": "Zustand",
+            "es": "Estado"
+          },
+          "options": [
+            {
+              "value": "on",
+              "label": {
+                "en": "On",
+                "fr": "Allumée",
+                "de": "Ein",
+                "es": "Encendida"
+              }
+            },
+            {
+              "value": "standby",
+              "label": {
+                "en": "Standby",
+                "fr": "En veille",
+                "de": "Standby",
+                "es": "En espera"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "power",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Machine is on",
+            "fr": "Machine allumée",
+            "de": "Maschine ist an",
+            "es": "Máquina encendida"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_boiler_temperature",
+      "label": {
+        "en": "Set a boiler temperature",
+        "fr": "Régler la température d’une chaudière",
+        "de": "Boilertemperatur einstellen",
+        "es": "Ajustar la temperatura de una caldera"
+      },
+      "description": {
+        "en": "Set the target temperature of the coffee or steam boiler.",
+        "fr": "Règle la température cible de la chaudière café ou vapeur.",
+        "de": "Stellt die Zieltemperatur des Kaffee- oder Dampfboilers ein.",
+        "es": "Ajusta la temperatura objetivo de la caldera de café o de vapor."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Machine",
+            "fr": "Machine",
+            "de": "Maschine",
+            "es": "Máquina"
+          },
+          "required": true
+        },
+        {
+          "key": "boiler",
+          "type": "select",
+          "required": true,
+          "default": "coffee",
+          "label": {
+            "en": "Boiler",
+            "fr": "Chaudière",
+            "de": "Boiler",
+            "es": "Caldera"
+          },
+          "options": [
+            {
+              "value": "coffee",
+              "label": {
+                "en": "Coffee",
+                "fr": "Café",
+                "de": "Kaffee",
+                "es": "Café"
+              }
+            },
+            {
+              "value": "steam",
+              "label": {
+                "en": "Steam",
+                "fr": "Vapeur",
+                "de": "Dampf",
+                "es": "Vapor"
+              }
+            }
+          ]
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "required": true,
+          "default": 93,
+          "min": 80,
+          "max": 130,
+          "label": {
+            "en": "Temperature (°C)",
+            "fr": "Température (°C)",
+            "de": "Temperatur (°C)",
+            "es": "Temperatura (°C)"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature set (°C)",
+            "fr": "Température réglée (°C)",
+            "de": "Eingestellte Temperatur (°C)",
+            "es": "Temperatura ajustada (°C)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "machine_status",
+      "label": {
+        "en": "Coffee machine",
+        "fr": "Machine à café",
+        "de": "Kaffeemaschine",
+        "es": "Cafetera"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "State, boiler temperatures and ready timer of a machine, with a power button.",
+        "fr": "État, températures des chaudières et minuteur d'une machine, avec bouton marche/veille.",
+        "de": "Zustand, Boilertemperaturen und Timer einer Maschine, mit Ein/Standby-Taste.",
+        "es": "Estado, temperaturas de caldera y temporizador de una máquina, con botón de encendido."
+      },
+      "icon": "coffee",
+      "action_timeout_seconds": 15,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Machine",
+            "fr": "Machine",
+            "de": "Maschine",
+            "es": "Máquina"
+          },
+          "required": false
+        }
+      ]
     }
   ]
 }

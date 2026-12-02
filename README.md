@@ -4,7 +4,7 @@ La Marzocco coffee machines: turn on, standby, boiler temperature, timer
 
 _Intégration La Marzocco pour Gladys Assistant._
 
-An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
+An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`).
 
 > Status: in development. Follow the progress in the [issues](https://github.com/gboulvin/gladys-la-marzocco/issues).
 
